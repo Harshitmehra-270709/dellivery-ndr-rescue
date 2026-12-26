@@ -33,7 +33,7 @@ const LEAD_IN =
 const LABEL_IN = /^\s*(?:(?:my|the|new|correct|full|complete|right|sahi|naya|mera|poora|pura|मेरा|सही|नया|पूरा|என்|சரியான|புதிய|முழு)\s+)*(?:address|pata|पता|முகவரி)\s*(?:is|hai|है|:|-)?\s*/i;
 const TAIL = /[\s,.-]*(?:\b(?:hai|please|pls|plz|thanks|thank you|only|bhaiya|and|aur|par|pe|se|call|phone|mobile|contact|number is)\b|है|और|ஆகும்)?[\s,.।-]*$/i;
 const TIME_ONLY =
-  /\b(tomorrow|today|day after|morning|afternoon|evening|deliver|kal|parso|aaj|subah|dopahar|shaam|sham|bhej|come|days?|din|baje|bje|am|pm|o'?clock|hours?|ghante|minutes?|mins?|rs|rupees?|rupaye|\d+(?:st|nd|rd|th)|\d+ ko)\b|[₹%]|बजे|दिन|रुपये|मणி|कल|परसों|आज|सुबह|दोपहर|शाम|நாளை|இன்று|காலை|மதியம்|மாலை/i;
+  /\b(tomorrow|today|\d+ ?ish|(?:mon|tues|wednes|thurs|fri|satur|sun)day|day after|morning|afternoon|evening|deliver|kal|parso|aaj|subah|dopahar|shaam|sham|bhej|come|days?|din|baje|bje|am|pm|o'?clock|hours?|ghante|minutes?|mins?|rs|rupees?|rupaye|\d+(?:st|nd|rd|th)|\d+ ko)\b|[₹%]|बजे|दिन|रुपये|मणி|कल|परसों|आज|सुबह|दोपहर|शाम|நாளை|இன்று|காலை|மதியம்|மாலை/i;
 
 const clean = (s: string) => {
   let out = s.trim();
@@ -41,11 +41,13 @@ const clean = (s: string) => {
   return out.replace(/^[\s,:;.-]+/, '').replace(/\s+/g, ' ').trim();
 };
 
-const stripPhones = (t: string) => t.replace(/(?:\+?91[\s-]?|\b0)?\b[6-9]\d{4}[\s-]?\d{5}\b/g, ' ');
+/** Drops phone numbers, and where the customer was at the time ("I was at the gym"), which is not where to deliver. */
+const stripNoise = (t: string) =>
+  t.replace(/(?:\+?91[\s-]?|\b0)?\b[6-9]\d{4}[\s-]?\d{5}\b/g, ' ').replace(/\b(?:was|were) (?:at|in) (?:the |my |a )?[a-z]+(?= when\b| and\b| so\b| then\b|\s*[.,!]|\s*$)/gi, ' ');
 
 /** Conservative on purpose: anything that might be an address stays on our server. */
 export function looksLikeAddress(text: string): boolean {
-  const t = stripPhones(text);
+  const t = stripNoise(text);
   return (
     /\d{3}\s?\d{3}\b/.test(t) || PIN_LABELLED.test(t) || PLACE_WORD.test(t) || PLACE_WORD_INDIC.test(t) ||
     LANDMARK_BEFORE.test(t) || LANDMARK_NEAR.test(t) || LANDMARK_AFTER.test(t) || t.split(/[,.]/).slice(0, -1).some((x) => /\d/.test(x) && !TIME_ONLY.test(x))
@@ -57,8 +59,9 @@ export function looksLikeAddress(text: string): boolean {
  * `expecting` is true when our last question asked for an address part.
  */
 export function parseAddress(text: string, expecting = false): AddressParts | undefined {
-  let t = stripPhones(text).replace(/\bh\.?\s?no\b\.?/gi, 'H No').replace(/\b(h\.?\s?no|no|st|rd|opp|apt|flt)\./gi, '$1').normalize('NFC');
+  let t = stripNoise(text).replace(/\bh\.?\s?no\b\.?/gi, 'H No').replace(/\b(h\.?\s?no|no|st|rd|opp|apt|flt)\./gi, '$1').normalize('NFC');
   t = t.replace(/^\s*(?:no|nope|nahi|nhi|नहीं|இல்லை)\s*[,.]\s*/i, '');
+  t = t.replace(/^.*?\b(?:correct|right|actual|new|real) one is\b:?\s*/i, '');
   const out: AddressParts = {};
   if (NO_LANDMARK.test(t)) {
     out.noLandmark = true;
