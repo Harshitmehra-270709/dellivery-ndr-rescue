@@ -61,7 +61,7 @@ code { font: 12px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .row-foot { margin-top: 3px; }
 .status { padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--off); background: var(--off-bg); }
 .status.needs_ops { color: var(--bad); background: var(--bad-bg); }
-.status.waiting_customer { color: var(--warn); background: var(--warn-bg); }
+.status.waiting_customer, .status.saving { color: var(--warn); background: var(--warn-bg); }
 .status.resolved { color: var(--good); background: var(--good-bg); }
 .held { font-size: 12px; color: var(--ink-2); }
 .more { margin: 12px; } .poll { margin-top: auto; padding: 10px 12px; font-size: 12px; color: var(--ink-3); }

@@ -43,7 +43,7 @@ export const REASONS: Record<string, string> = {
   CUSTOMER_NOT_REACHABLE: 'Not reachable', ADDRESS_ISSUE: 'Address issue', FUTURE_DELIVERY_REQUESTED: 'Wants a later day', CUSTOMER_REFUSED: 'Refused', COD_NOT_READY: 'Cash not ready',
 };
 export const STATUSES: Record<string, string> = {
-  needs_ops: 'Needs a person', waiting_customer: 'Waiting for customer', resolved: 'Resolved', closed: 'Closed politely', opted_out: 'Opted out',
+  needs_ops: 'Needs a person', waiting_customer: 'Waiting for customer', saving: 'Saving to the TMS', resolved: 'Resolved', closed: 'Closed politely', opted_out: 'Opted out',
 };
 export const TMS: Record<string, string> = {
   NDR: 'Failed delivery open', REATTEMPT_SCHEDULED: 'Re-attempt booked', RTO_CONFIRMED: 'Return confirmed',

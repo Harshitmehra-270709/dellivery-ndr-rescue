@@ -182,11 +182,14 @@ export class Engine {
       const r = await takeTurn({ state, lang, facts: this.facts(ship), brand, now: this.now(), fx }, u);
       if (r.state.proposal && JSON.stringify(r.state.proposal) !== offered) await addEvent(db, ship.id, conversationId, 'confirmation_asked', { proposal: r.state.proposal });
 
-      const resolved = ['resolved', 'closed', 'opted_out'].includes(r.status);
+      // The customer agreed but the TMS has not confirmed yet: that is not resolved, whatever the chat says.
+      const saving = r.status === 'resolved' && (await this.unsaved(ship.id));
+      const status = saving ? 'saving' : r.status;
+      const resolved = ['resolved', 'closed', 'opted_out'].includes(status);
       await db.query(
         `update conversations set state = $2, status = $3, language = $4, outcome = coalesce($5, outcome),
            escalation_reason = $6, resolved_at = case when $7 then coalesce(resolved_at, $8) else null end, last_agent_at = $8, updated_at = now() where id = $1`,
-        [conversationId, JSON.stringify(r.state), r.status, lang, r.outcome ?? null, r.escalate ?? null, resolved, this.now()],
+        [conversationId, JSON.stringify(r.state), status, lang, r.outcome ?? null, r.escalate ?? null, resolved, this.now()],
       );
       if (r.outcome === 'opt_out' && ship.phone_hash) await db.query('insert into opt_outs (tenant_id, phone_hash) values ($1, $2) on conflict do nothing', [ship.tenant_id, ship.phone_hash]);
       if (r.outcome) await addEvent(db, ship.id, conversationId, 'outcome', { outcome: r.outcome });
@@ -273,18 +276,45 @@ export class Engine {
         state.addressNeeded = false;
       } else if (action === 'payment-mode') state.done.prepaid = true;
       else state.stage = 'opted_out';
-      const final = action === 'reattempt' || action === 'rto' || action === 'opt-out';
+      const saving = r.status === 'pending' && action !== 'opt-out';
+      const final = !saving && (action === 'reattempt' || action === 'rto' || action === 'opt-out');
       await this.d.db.query(
-        `update conversations set state = $2, outcome = $3, status = case when $4 then $5 else status end, resolved_at = case when $4 then coalesce(resolved_at, $6) else resolved_at end, updated_at = now() where id = $1`,
-        [id, JSON.stringify(state), outcome, final, action === 'opt-out' ? 'opted_out' : 'resolved', this.now()],
+        `update conversations set state = $2, outcome = $3, status = case when $4 or $7 then $5 else status end, resolved_at = case when $4 then coalesce(resolved_at, $6) else resolved_at end, updated_at = now() where id = $1`,
+        [id, JSON.stringify(state), outcome, final, action === 'opt-out' ? 'opted_out' : saving ? 'saving' : 'resolved', this.now(), saving],
       );
       await addEvent(this.d.db, ship.id, id, 'outcome', { outcome, by: who });
       return r;
     });
   }
 
+  /** Finishes a write that outlasted its chat turn, then tells the customer how it ended. */
   resumeWrite(intent: Row) {
-    return this.locks.run(intent.shipment_id, () => this.gate.resume(intent));
+    return this.locks.run(intent.shipment_id, async () => {
+      const r = await this.gate.resume(intent);
+      if (!r || r.status === 'pending' || !intent.conversation_id || intent.action === 'opt-out') return r;
+      const { db } = this.d;
+      const conv = (await db.one('select * from conversations where id = $1', [intent.conversation_id]))!;
+      const ship = (await db.one('select * from shipments where id = $1', [intent.shipment_id]))!;
+      if (ship.opted_out) {
+        await db.query("update conversations set status = 'opted_out', updated_at = now() where id = $1", [conv.id]);
+      } else if (r.status === 'rejected') {
+        const why = `TMS rejected ${intent.action}: ${r.code}`;
+        await db.query("update conversations set status = 'needs_ops', escalation_reason = $2, resolved_at = null, updated_at = now() where id = $1", [conv.id, why]);
+        await addEvent(db, ship.id, conv.id, 'handed_to_ops', { why });
+        if (conv.handler === 'agent') await this.say(conv.id, 'agent', T.say(conv.language, 'handover'));
+      } else {
+        if (conv.status === 'saving' && !(await this.unsaved(ship.id)))
+          await db.query("update conversations set status = 'resolved', resolved_at = $2, updated_at = now() where id = $1", [conv.id, this.now()]);
+        const part = ({ reattempt: { reattempt: intent.payload }, address: { address: intent.payload }, 'payment-mode': { prepaid: true }, rto: { rto: true } } as Record<string, object>)[intent.action]!;
+        if (conv.handler === 'agent') await this.say(conv.id, 'agent', T.saved(conv.language, part, this.now(), r.paymentLink));
+      }
+      this.d.bus.changed(conv.id);
+      return r;
+    });
+  }
+
+  private async unsaved(shipmentId: string) {
+    return !!(await this.d.db.one("select 1 from write_intents where shipment_id = $1 and status = 'pending'", [shipmentId]));
   }
 
   // ---------------------------------------------------------------- helpers

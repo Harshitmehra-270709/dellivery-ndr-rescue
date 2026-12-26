@@ -103,7 +103,7 @@ export async function buildApp(d: AppDeps): Promise<FastifyInstance> {
     if (heard) say = await engine.customerMessage(c.id, heard);
     else say = [(await db.one("select text from messages where conversation_id = $1 and role = 'agent' order by id limit 1", [c.id]))?.text ?? ''];
     const now = await byToken(token);
-    const end = !say.length || ['resolved', 'closed', 'opted_out', 'needs_ops'].includes(now.status);
+    const end = !say.length || ['resolved', 'saving', 'closed', 'opted_out', 'needs_ops'].includes(now.status);
     return reply.type('text/xml').send(twiml(now.language, say, `${cfg.publicUrl}/voice/twilio/${token}/${sig}`, end));
   });
 

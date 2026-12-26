@@ -61,11 +61,28 @@ describe('write-back', () => {
     rig.tms.faults.errorBefore = 1;
     const [r] = await c.say('yes');
     expect(r).toContain('finish saving it');
+    const status = async () => (await rig.db.one('select status, resolved_at from conversations where id = $1', [c.id]))!;
+    expect(await status()).toMatchObject({ status: 'saving', resolved_at: null });
     rig.tms.faults.errorBefore = 0;
     for (const i of await rig.engine.gate.pending()) await rig.engine.resumeWrite(i);
+    expect((await status()).status).toBe('resolved');
+    expect((await rig.db.query('select text from messages where conversation_id = $1 order by id desc limit 1', [c.id]))[0]!.text).toContain('Delivery booked');
     expect(rig.tms.events(c.awb, 'REATTEMPT_SCHEDULED')).toHaveLength(1);
     expect(await rig.engine.gate.pending()).toHaveLength(0);
     expect(new Set(rig.tms.requests.filter((x) => x.method === 'POST').map((x) => x.key)).size).toBe(1);
+  });
+
+  it('a write refused in the background goes to a person, and the customer is told', async () => {
+    const c = await start();
+    await c.say('tomorrow morning');
+    rig.engine.d.cfg.tmsTurnBudgetMs = 50;
+    rig.tms.faults.errorBefore = 1;
+    await c.say('yes');
+    rig.tms.faults.errorBefore = 0;
+    await rig.db.query(`update write_intents set payload = '{"date":"2020-01-01","slot":"morning"}' where status = 'pending'`);
+    for (const i of await rig.engine.gate.pending()) await rig.engine.resumeWrite(i);
+    expect((await rig.db.one('select status from conversations where id = $1', [c.id]))!.status).toBe('needs_ops');
+    expect((await rig.db.query('select text from messages where conversation_id = $1 order by id desc limit 1', [c.id]))[0]!.text).toContain('delivery team');
   });
 
   it('two messages at once make one booking', async () => {
