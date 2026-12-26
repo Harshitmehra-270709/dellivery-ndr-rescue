@@ -1,0 +1,28 @@
+# Render Blueprint: one free web service and one free Postgres database.
+# Render asks for the `sync: false` values once, on its own page. Nothing secret lives in this repo.
+services:
+  - type: web
+    name: dellivery-ndr-rescue
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - { key: NODE_VERSION, value: 22.24.0 }
+      - { key: NODE_ENV, value: production }
+      - { key: EVAL_HOOKS, value: "true" }
+      - { key: KEEP_AWAKE, value: "true" }
+      - { key: TMS_SANDBOX, value: "true" }
+      - { key: POLL_INTERVAL_MS, value: "600000" }
+      - { key: APP_SECRET, generateValue: true }
+      - { key: OPS_PASSWORD, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - key: DATABASE_URL
+        fromDatabase: { name: dellivery-ndr-db, property: connectionString }
+
+databases:
+  - name: dellivery-ndr-db
+    plan: free
+    region: singapore
