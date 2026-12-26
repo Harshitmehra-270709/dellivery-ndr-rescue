@@ -1,0 +1,12 @@
+{
+  "default": {
+    "tone": "friendly",
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "allowedActions": ["reattempt", "address", "prepaid", "rto"],
+    "opsContact": "ndr-desk@dellivery.example",
+    "voiceCall": true
+  },
+  "Wakefit": { "tone": "formal" },
+  "Lenskart Lite": { "tone": "formal" },
+  "Bombay Shaving Co": { "tone": "formal" }
+}
