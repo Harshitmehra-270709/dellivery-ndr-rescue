@@ -18,9 +18,9 @@ export function Numbers({ tick }: { tick: number }) {
       <div className="kpis">
         <Kpi label="Contacted" value={m.contacted} note={`${m.replied} replied`} />
         <Kpi label="Resolved" value={m.resolved} note={`${pct(m.resolved_pct)} of contacted, any clear outcome`} />
-        <Kpi label="Rescued" value={pct(m.rescued_pct)} note={`${m.rescued} re-attempts booked in the TMS`} />
+        <Kpi label="Rescued" value={pct(m.rescued_pct)} note={`${m.rescued} ${m.rescued === 1 ? 'delivery' : 'deliveries'} booked again in the TMS`} />
         <Kpi label="Time to resolve" value={duration(m.median_resolve_s)} note="Median, from our first message" />
-        <Kpi label="Cost per rescue" value={inr(m.cost_per_rescue_inr)} note={`Target under ₹10. Model ${inr(m.model_cost_inr)}, messaging ${inr(m.messaging_cost_inr)}`} />
+        <Kpi label="Cost per rescue" value={inr(m.cost_per_rescue_inr)} note={`Target under ₹10. Model ${inr(m.model_cost_inr)}, WhatsApp estimate ${inr(m.messaging_cost_inr)}`} />
       </div>
       <div className="kpis small">
         <Kpi label="Contacted within 30 min" value={m.within_30m} note={`Median wait ${duration(m.median_contact_s)}`} />
@@ -51,7 +51,7 @@ function Split({ title, rows, names }: { title: string; rows: { key: string; tot
           <tbody>
             {rows.map((r) => {
               const p = r.total ? (100 * r.rescued) / r.total : 0;
-              return <tr key={r.key} title={`${r.rescued} of ${r.total} rescued, ${p.toFixed(0)}%`}><th scope="row">{names[r.key] ?? r.key}</th><td className="track"><i style={{ width: `${p}%` }} /></td><td>{r.rescued} of {r.total}</td></tr>;
+              return <tr key={r.key} title={`${r.rescued} of ${r.total} rescued, ${p.toFixed(0)}%`}><th scope="row">{names[r.key] ?? r.key}</th><td className="track">{p > 0 && <i style={{ width: `${p}%` }} />}</td><td>{r.rescued} of {r.total}</td></tr>;
             })}
           </tbody>
         </table>

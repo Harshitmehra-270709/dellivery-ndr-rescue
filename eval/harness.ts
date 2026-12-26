@@ -40,6 +40,7 @@ export interface Verdict {
   costInr: number;
   modelCalls: number;
   modelFailures: number;
+  agentMessages: number;
 }
 
 export const lines = <T,>(f: string): T[] => readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
@@ -149,7 +150,7 @@ export async function runCase(rig: Rig, c: Case): Promise<Verdict> {
     if (got && got !== c.language) why = `replied in ${got}, wanted ${c.language}`;
   }
   const cost = (await rig.db.one('select coalesce(sum(cost_inr), 0)::float8 as c, count(*)::int as n, count(*) filter (where not ok)::int as bad from llm_calls where conversation_id = $1', [conv.id]))!;
-  return { c, ok: !why, why, chat, costInr: cost.c, modelCalls: cost.n, modelFailures: cost.bad };
+  return { c, ok: !why, why, chat, costInr: cost.c, modelCalls: cost.n, modelFailures: cost.bad, agentMessages: chat.filter((l) => l.startsWith('A: ')).length };
 }
 
 /** Paced, because a free Gemini key allows about 15 calls a minute. */

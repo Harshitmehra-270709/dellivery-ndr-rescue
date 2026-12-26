@@ -215,7 +215,7 @@ export async function buildApp(d: AppDeps): Promise<FastifyInstance> {
       return r;
     });
 
-    ops.get('/metrics', (req) => metrics(db, z.object({ mode: z.enum(['live', 'demo', 'eval']).optional() }).parse(req.query).mode, cfg.whatsappInrPerConversation));
+    ops.get('/metrics', (req) => metrics(db, z.object({ mode: z.enum(['live', 'demo', 'eval']).optional() }).parse(req.query).mode, cfg.whatsappInrPerMessage));
 
     ops.get('/brands', async () => (await db.query('select distinct brand from shipments order by 1')).map((r) => d.brands.get(r.brand)));
     ops.put('/brands/:brand', (req) => d.brands.set((req.params as any).brand, req.body));
