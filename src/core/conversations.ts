@@ -176,12 +176,12 @@ export class Engine {
           }
         },
       };
+      // In the order things happen, so the timeline explains a booking: what was read, what was written, what was offered.
+      await addEvent(db, ship.id, conversationId, 'customer_understood', { by: u.source, intents: [...u.intents], date: u.date, slot: u.slot, language: lang });
+      const offered = JSON.stringify(state.proposal);
       const r = await takeTurn({ state, lang, facts: this.facts(ship), brand, now: this.now(), fx }, u);
+      if (r.state.proposal && JSON.stringify(r.state.proposal) !== offered) await addEvent(db, ship.id, conversationId, 'confirmation_asked', { proposal: r.state.proposal });
 
-      await addEvent(db, ship.id, conversationId, 'customer_understood', {
-        by: u.source, intents: [...u.intents], date: u.date, slot: u.slot, language: lang,
-        ...(r.state.proposal ? { proposed: r.state.proposal } : {}),
-      });
       const resolved = ['resolved', 'closed', 'opted_out'].includes(r.status);
       await db.query(
         `update conversations set state = $2, status = $3, language = $4, outcome = coalesce($5, outcome),

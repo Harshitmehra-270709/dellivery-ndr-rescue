@@ -30,7 +30,7 @@ export async function metrics(db: Db, mode: string | undefined, extraInrPerConve
     `select ${col} as key, count(*)::int as total, count(*) filter (where s.tms_status = 'REATTEMPT_SCHEDULED')::int as rescued
      from conversations c join shipments s on s.id = c.shipment_id where ${where} group by 1 order by 2 desc`, params);
   const w = (await db.one(
-    `select count(*) filter (where status = 'confirmed')::int as confirmed, count(*) filter (where status = 'pending')::int as pending,
+    `select count(*) filter (where w.status = 'confirmed')::int as confirmed, count(*) filter (where w.status = 'pending')::int as pending,
        (select count(*)::int from events e join conversations c on c.id = e.conversation_id where e.type in ('write_response_lost', 'write_failed_try') and ${where}) as retried,
        (select count(*)::int from events e join conversations c on c.id = e.conversation_id where e.type = 'write_replayed' and ${where}) as saved_duplicates
      from write_intents w join conversations c on c.id = w.conversation_id where ${where}`, params))!;

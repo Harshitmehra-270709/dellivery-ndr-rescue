@@ -86,7 +86,10 @@ export class Jobs {
        order by s.attempted_at desc nulls last limit $2`,
       [tenant, this.cfg.maxNewConversationsPerPoll],
     );
-    for (const r of rows) await this.engine.start(r.id, 'live');
+    for (const r of rows) {
+      // One shipment that cannot be read must not hold up the others. The next poll tries it again.
+      await this.engine.start(r.id, 'live').catch((e) => log('could not start chat', { shipment: r.id, error: e instanceof Error ? e.message : 'failed' }));
+    }
   }
 
   async followUps() {
