@@ -1,17 +1,20 @@
 import { writeFileSync } from 'node:fs';
-import { heldout, modelFromEnv, rehearsal, Rig, runCase, samples, type Verdict } from './harness.js';
+import { heldout, heldout2, modelFromEnv, rehearsal, Rig, runCase, samples, type Verdict } from './harness.js';
 
 // npm run eval                 the 300 samples and the rehearsal set, rules only
 // npm run eval -- --model      the same with the model (needs GEMINI_API_KEY)
+// npm run eval -- --model --rpm=14 --set=heldout,heldout2   on a free Gemini key
 // npm run eval -- --verbose    prints the chat of every failure
 const args = process.argv.slice(2);
-const model = args.includes('--model') ? modelFromEnv() : undefined;
+const model = args.includes('--model') ? modelFromEnv(Number(args.find((a) => a.startsWith('--rpm='))?.slice(6) ?? 600)) : undefined;
 if (args.includes('--model') && !model) throw new Error('Set GEMINI_API_KEY to use --model');
 
 const rig = await Rig.create({}, model);
-const sets = { samples: samples(), rehearsal: rehearsal(), heldout: heldout() };
+const sets = { samples: samples(), rehearsal: rehearsal(), heldout: heldout(), heldout2: heldout2() };
+const onlySet = args.find((a) => a.startsWith('--set='))?.slice(6).split(',');
 const report: string[] = [`Mode: ${model ? 'rules + model' : 'rules only'}`, ''];
 for (const [name, cases] of Object.entries(sets)) {
+  if (onlySet && !onlySet.includes(name)) continue;
   const out: Verdict[] = [];
   for (const c of cases) out.push(await runCase(rig, c));
   const table = (title: string, key: (v: Verdict) => string) => {

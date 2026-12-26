@@ -31,9 +31,12 @@ export async function understand(text: string, ctx: { state: AgentState; reason:
   await deps.onUsage?.(usage);
   if (!m) return rules;
   // Rules read dates and slots literally, so they win when both found one, unless the message was mixed.
+  // An opt-out cannot be undone. When the model reads anger as "stop" and no stop word was there, treat it as anger.
+  if (m.intents.has('stop') && m.intents.has('abuse')) m.intents.delete('stop');
+  const literal = rules.date?.kind === 'date' || rules.date?.kind === 'weekday';
   return {
     ...m,
-    date: mixed ? (m.date ?? rules.date) : (rules.date ?? m.date),
+    date: mixed && !literal ? (m.date ?? rules.date) : (rules.date ?? m.date),
     slot: mixed ? (m.slot ?? rules.slot) : (rules.slot ?? m.slot),
     anySlot: m.anySlot ?? rules.anySlot,
     address: rules.address,

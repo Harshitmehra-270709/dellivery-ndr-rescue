@@ -23,7 +23,7 @@ export interface Config {
   appSecret: string;
   webhookSecret?: string;
   geminiApiKey?: string;
-  /** Comma-separated: the first is used, the next is the fallback when it fails or times out. */
+  /** Comma-separated: the next one is asked when the first is slow or fails. */
   geminiModel: string;
   geminiBaseUrl: string;
   llmTimeoutMs: number;
@@ -58,7 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appSecret: env.APP_SECRET ?? randomBytes(32).toString('hex'),
     webhookSecret: env.WEBHOOK_SECRET,
     geminiApiKey: env.GEMINI_API_KEY,
-    geminiModel: env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite,gemini-3.6-flash',
+    geminiModel: env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite',
     geminiBaseUrl: env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
     llmTimeoutMs: int(env.LLM_TIMEOUT_MS, 6_000),
     inrPerUsd: int(env.INR_PER_USD, 90),

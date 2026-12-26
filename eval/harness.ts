@@ -47,6 +47,7 @@ export const samples = (): Case[] =>
   lines<any>('../data/sample_conversations.jsonl').map((r) => ({ id: r.conversation_id, group: 'samples', reason: r.reason_code, language: r.language, city: r.city, turns: r.customer_turns, gold: r.gold }));
 export const rehearsal = (): Case[] => lines<any>('./rehearsal.jsonl');
 export const heldout = (): Case[] => lines<any>('./heldout.jsonl');
+export const heldout2 = (): Case[] => lines<any>('./heldout2.jsonl');
 
 const MONDAY_10AM = '2026-12-28T04:30:00Z';
 
@@ -151,4 +152,15 @@ export async function runCase(rig: Rig, c: Case): Promise<Verdict> {
   return { c, ok: !why, why, chat, costInr: cost.c, modelCalls: cost.n, modelFailures: cost.bad };
 }
 
-export const modelFromEnv = () => createGemini(loadConfig());
+/** Paced, because a free Gemini key allows about 15 calls a minute. */
+export function modelFromEnv(rpm: number): ModelCall | undefined {
+  const call = createGemini(loadConfig());
+  if (!call) return undefined;
+  let nextAt = 0;
+  return async (masked, ctx) => {
+    const wait = Math.max(0, nextAt - Date.now());
+    nextAt = Date.now() + wait + 60_000 / rpm;
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    return call(masked, ctx);
+  };
+}
