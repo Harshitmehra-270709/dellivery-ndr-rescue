@@ -23,6 +23,7 @@ export interface Config {
   appSecret: string;
   webhookSecret?: string;
   geminiApiKey?: string;
+  /** Comma-separated: the first is used, the next is the fallback when it fails or times out. */
   geminiModel: string;
   geminiBaseUrl: string;
   llmTimeoutMs: number;
@@ -57,12 +58,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appSecret: env.APP_SECRET ?? randomBytes(32).toString('hex'),
     webhookSecret: env.WEBHOOK_SECRET,
     geminiApiKey: env.GEMINI_API_KEY,
-    geminiModel: env.GEMINI_MODEL ?? 'gemini-3.1-flash-lite',
+    geminiModel: env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite,gemini-3.6-flash',
     geminiBaseUrl: env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
     llmTimeoutMs: int(env.LLM_TIMEOUT_MS, 6_000),
     inrPerUsd: int(env.INR_PER_USD, 90),
-    llmInputUsdPerM: int(env.LLM_INPUT_USD_PER_M, 0.25),
-    llmOutputUsdPerM: int(env.LLM_OUTPUT_USD_PER_M, 1.5),
+    llmInputUsdPerM: int(env.LLM_INPUT_USD_PER_M, 0.3),
+    llmOutputUsdPerM: int(env.LLM_OUTPUT_USD_PER_M, 2.5),
     whatsappInrPerConversation: int(env.WHATSAPP_INR_PER_CONVERSATION, 0),
     twilio:
       env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM
