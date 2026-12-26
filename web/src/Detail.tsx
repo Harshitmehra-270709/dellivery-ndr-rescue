@@ -11,7 +11,10 @@ function describe(action: string, p: any): string {
   if (action === 'rto') return p?.reason ?? '';
   return '';
 }
-const actor = (a?: string) => (!a || a === 'agent' ? 'Agent' : a.replace(/^human:/, ''));
+const INTENTS: Record<string, string> = { yes: 'yes', no: 'no', stop: 'stop messages', want: 'wants it', refuse: 'does not want it', prepaid: 'pay online', cash: 'has cash', human: 'wants a person', promise: 'asked for money off', abuse: 'angry', order_info: 'asked about the order', received: 'already received', paid: 'already paid' };
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dateRef = (d: any) => (!d ? '' : d.kind === 'offset' ? ['today', 'tomorrow', 'day after tomorrow'][d.days] ?? `in ${d.days} days` : d.kind === 'weekday' ? WEEK[d.day] : d.kind === 'date' ? `date ${d.day}${d.month ? `/${d.month}` : ''}` : d.kind === 'asap' ? 'as soon as possible' : 'a later week');
+const actor = (a?: string) => (!a || a === 'agent' ? 'the agent' : a.replace(/^human:/, ''));
 
 /** One plain sentence per event, so a person can explain any booking from this list alone. */
 function explain(e: any): { text: string; note?: string; tone?: 'good' | 'warn' | 'bad' } {
@@ -21,7 +24,14 @@ function explain(e: any): { text: string; note?: string; tone?: 'good' | 'warn' 
     case 'ndr_received': return { text: `Delivery failed: ${REASONS[d.reason] ?? d.reason}`, note: d.remark ? `Courier wrote: ${d.remark}` : undefined };
     case 'conversation_started': return { text: `Agent sent the first message in ${LANGS[d.language] ?? d.language}` };
     case 'not_contacted_opted_out': return { text: 'Not contacted, because this customer opted out earlier', tone: 'warn' };
-    case 'customer_understood': return { text: `Customer message read as: ${[d.intents, d.intent, d.labels].flat().filter(Boolean).join(', ').replaceAll('_', ' ') || 'unclear'}`, note: d.by === 'model' || d.source === 'model' ? 'Read by the language model from masked text' : undefined };
+    case 'customer_understood': {
+      const said = [...(d.intents ?? []).map((i: string) => INTENTS[i] ?? i.replaceAll('_', ' ')), dateRef(d.date), d.slot].filter(Boolean).join(', ');
+      return { text: `Customer said: ${said || 'something we could not read'}`, note: d.by === 'rules' ? undefined : 'Read by the language model from masked text' };
+    }
+    case 'confirmation_asked': {
+      const p = d.proposal ?? {};
+      return { text: 'Agent asked the customer to confirm', note: [p.address && `Address: ${describe('address', p.address)}`, p.prepaid && 'Online payment', p.reattempt && describe('reattempt', p.reattempt), p.rto && 'Return to seller'].filter(Boolean).join('. ') };
+    }
     case 'pincode_checked': return { text: `Pincode ${d.pincode} ${d.serviceable ? 'can be delivered to' : 'cannot be delivered to'}`, tone: d.serviceable ? undefined : 'warn' };
     case 'write_decided': return { text: `${a} decided by ${actor(d.actor)}`, note: describe(d.action, d.payload) };
     case 'write_skipped': return { text: `${a} not sent again`, note: 'The TMS already shows it' };
@@ -54,7 +64,7 @@ export function Detail({ id, tick, me, close }: { id: string; tick: number; me: 
   const end = useRef<HTMLDivElement>(null);
   const load = () => api(`/api/ops/conversations/${id}`).then(setD, (e) => setError(e.message));
   useEffect(() => void load(), [id, tick]);
-  useLayoutEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [d?.messages.length]);
+  useLayoutEffect(() => void end.current?.scrollIntoView({ block: 'nearest' }), [d?.messages.length]);
 
   async function doIt(path: string, body: unknown = {}) {
     setBusy(true);

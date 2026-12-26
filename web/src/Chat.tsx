@@ -20,7 +20,7 @@ export function Chat({ token }: { token: string }) {
   const load = () => api<View>(`/api/chat/${token}`).then((v) => { setView(v); setError(''); }, (e) => setError(e.message));
   useEffect(() => void load(), [token]);
   useStream(`/api/chat/${token}/stream`, () => void load());
-  useLayoutEffect(() => end.current?.scrollIntoView({ block: 'end' }), [view?.messages.length, sending]);
+  useLayoutEffect(() => void end.current?.scrollIntoView({ block: 'end' }), [view?.messages.length, sending]);
 
   async function send(e: FormEvent) {
     e.preventDefault();

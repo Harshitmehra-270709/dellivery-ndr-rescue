@@ -53,7 +53,7 @@ code { font: 12px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .list-head { display: flex; gap: 12px; align-items: center; padding: 6px 12px 8px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--line); }
 .push { margin-left: auto; }
 .row { display: grid; gap: 2px; width: 100%; padding: 10px 12px; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
-.row[aria-current] { background: var(--pick); }
+.row[aria-current], .row[aria-current]:hover:not(:disabled) { background: var(--pick); }
 .row-top, .row-foot { display: flex; gap: 8px; align-items: center; }
 .row-top time, .row-foot code { margin-left: auto; font-size: 12px; color: var(--ink-3); }
 .row-mid { font-size: 13px; color: var(--ink-2); }
