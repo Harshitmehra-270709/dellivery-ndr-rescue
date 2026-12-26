@@ -11,7 +11,7 @@ When a delivery fails, this app chats with the customer in their language, agree
 | Languages | English, Hinglish, Hindi, Tamil (including Tamil and Hindi script) |
 | Fixes saved to the TMS | New slot, corrected address, online payment, confirmed return, opt-out |
 | Sample conversations right | 300 of 300, plus 26 of 30 on conversations it had never seen |
-| Cost per re-attempt booked | ₹1.19 on the samples, with messages priced as WhatsApp. The target is ₹10. |
+| Cost per re-attempt booked | ₹1.20 on the samples, with messages priced as WhatsApp. The target is ₹10. |
 
 ## Run it
 

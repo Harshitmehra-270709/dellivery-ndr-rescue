@@ -40,9 +40,9 @@ All four have since been fixed. In production a stalled chat goes to a person.
 | --- | --- |
 | Language model, average over unseen set 2 | ₹0.007 per conversation. The rules handle most messages, so 30 chats needed 11 calls. |
 | Messages, if sent on WhatsApp | ₹0.145 each ([rate from October 2026, as reported by AiSensy](https://m.aisensy.com/blog/whatsapp-pricing-update-october-2026/)) |
-| **Per re-attempt booked, over the 300 samples** | **₹1.19, against a target of ₹10** |
+| **Per re-attempt booked, over the 300 samples** | **₹1.20, against a target of ₹10** |
 
-The last figure counts every message sent, including to people who never replied or refused. It leaves out staff time, hosting and voice calls. The sample mix is not the real mix: only 7% of the samples never reply. If just 1 in 10 real chats ended in a booking, at the same number of messages the cost would be about ₹4.
+The last figure includes the model and every message sent, including to people who never replied or refused. It leaves out staff time, hosting and voice calls. The sample mix is not the real mix: only 7% of the samples never reply. If just 1 in 10 real chats ended in a booking, at the same number of messages the cost would be about ₹4.
 
 ## Failure tests
 
