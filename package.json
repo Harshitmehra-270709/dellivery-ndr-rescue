@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
     "eval": "tsx eval/run.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "simulate": "tsx scripts/simulate.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
