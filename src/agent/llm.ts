@@ -60,6 +60,9 @@ const DATES: Record<string, DateRef | undefined> = {
 export type ModelCall = (masked: string, ctx: { ask: Ask; stage: string; reason: string }) => Promise<{ understanding?: Understanding; usage: LlmUsage }>;
 
 /** The model only labels already-masked text. It has no tools and never writes a reply. */
+/** How the last model call ended, for /healthz and the logs. A code only: never message text or the key. */
+export const modelHealth: { status: string; at?: string } = { status: 'not used yet' };
+
 export function createGemini(c: Pick<Config, 'geminiApiKey' | 'geminiModel' | 'geminiBaseUrl' | 'llmTimeoutMs'>): ModelCall | undefined {
   if (!c.geminiApiKey) return undefined;
   const [first, ...fallbacks] = c.geminiModel.split(',').map((m) => m.trim());
@@ -124,10 +127,11 @@ function callModel(c: Pick<Config, 'geminiApiKey' | 'geminiModel' | 'geminiBaseU
       const body: any = await res.json();
       usage.inputTokens = body?.usageMetadata?.promptTokenCount ?? 0;
       usage.outputTokens = (body?.usageMetadata?.candidatesTokenCount ?? 0) + (body?.usageMetadata?.thoughtsTokenCount ?? 0);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${body?.error?.details?.find((d: any) => d.reason)?.reason ?? body?.error?.status ?? ''}`.trim());
       usage.output = body.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
       const a = Answer.parse(JSON.parse(usage.output!));
       usage.ok = true;
+      Object.assign(modelHealth, { status: 'working', at: new Date().toISOString() });
       return {
         usage,
         understanding: {
@@ -140,6 +144,9 @@ function callModel(c: Pick<Config, 'geminiApiKey' | 'geminiModel' | 'geminiBaseU
         },
       };
     } catch (e) {
+      const status = e instanceof Error && e.message.startsWith('HTTP') ? e.message : e instanceof Error ? e.name : 'failed';
+      Object.assign(modelHealth, { status: `failing: ${status}`, at: new Date().toISOString() });
+      if (process.env.NODE_ENV === 'production') console.error(JSON.stringify({ msg: 'model call failed, using rules', model: c.geminiModel, status }));
       usage.output ??= e instanceof Error ? e.message.slice(0, 200) : 'failed';
       return { usage };
     } finally {

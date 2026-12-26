@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { z, ZodError } from 'zod';
+import { modelHealth } from '../agent/llm.js';
 import { maskText } from '../agent/mask.js';
 import type { Config } from '../config.js';
 import type { Brands } from '../core/brands.js';
@@ -50,7 +51,7 @@ export async function buildApp(d: AppDeps): Promise<FastifyInstance> {
 
   app.get('/healthz', async () => {
     await db.one('select 1 as ok');
-    return { ok: true, model: !!cfg.geminiApiKey, eval_hooks: cfg.evalHooks, live: !!cfg.tmsApiKey };
+    return { ok: true, model: cfg.geminiApiKey ? modelHealth.status : 'no key', eval_hooks: cfg.evalHooks, live: !!cfg.tmsApiKey };
   });
 
   // ---------------------------------------------------------------- test hooks

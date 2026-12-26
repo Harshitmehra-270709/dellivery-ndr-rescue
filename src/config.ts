@@ -64,7 +64,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     opsPassword: env.OPS_PASSWORD,
     appSecret: env.APP_SECRET ?? randomBytes(32).toString('hex'),
     webhookSecret: env.WEBHOOK_SECRET,
-    geminiApiKey: env.GEMINI_API_KEY,
+    // Keys pasted into a web form often carry spaces or quotes.
+    geminiApiKey: env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, '') || undefined,
     geminiModel: env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite',
     geminiBaseUrl: env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
     llmTimeoutMs: int(env.LLM_TIMEOUT_MS, 6_000),
