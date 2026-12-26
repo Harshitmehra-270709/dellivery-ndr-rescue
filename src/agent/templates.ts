@@ -114,10 +114,10 @@ export function opening(l: Lang, reason: string, f: Facts): string {
 
 const NOTE: Record<DateNote, T> = {
   sunday: {
-    en: 'We do not deliver on Sundays, so the closest day is shown below.',
-    hinglish: 'Sunday ko delivery nahi hoti, isliye sabse paas ka din neeche diya hai.',
-    hi: 'रविवार को डिलीवरी नहीं होती, इसलिए सबसे नज़दीकी दिन नीचे दिया है।',
-    ta: 'ஞாயிற்றுக்கிழமை டெலிவரி இல்லை, எனவே அருகிலுள்ள நாள் கீழே உள்ளது.',
+    en: 'We do not deliver on Sundays, so this is the closest day.',
+    hinglish: 'Sunday ko delivery nahi hoti, isliye sabse paas ka din yeh hai.',
+    hi: 'रविवार को डिलीवरी नहीं होती, इसलिए सबसे नज़दीकी दिन यह है।',
+    ta: 'ஞாயிற்றுக்கிழமை டெலிவரி இல்லை, எனவே அருகிலுள்ள நாள் இது.',
   },
   too_far: {
     en: 'We can only book within the next 3 days, so this is the latest day available.',

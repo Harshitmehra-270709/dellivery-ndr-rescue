@@ -7,7 +7,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repo uses SHA-256 object names, which actions/checkout could not fetch, so plain git does it.
+      - run: |
+          git clone --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" .
+          git checkout --quiet "$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci

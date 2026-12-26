@@ -93,7 +93,7 @@ export class Engine {
       if (!ship) throw new NotFound('Unknown shipment');
       // One read before the first message: someone who opted out elsewhere must not hear from us.
       const tms = await this.d.tenants.client(ship.tenant_id);
-      const current = await tms.shipment(ship.awb, { priority: mode === 'live' ? 6 : 1, budgetMs: 45_000 });
+      const current = await tms.shipment(ship.awb, mode === 'live' ? { priority: 8, budgetMs: 180_000 } : { priority: 1, budgetMs: 45_000 });
       await this.syncShipment(shipmentId, current);
       ship = (await db.one('select * from shipments where id = $1', [shipmentId]))!;
 
