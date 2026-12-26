@@ -28,6 +28,7 @@ export class Jobs {
     };
     every('writes', 15_000, () => this.finishWrites(), true);
     every('follow-ups', 20_000, () => this.followUps());
+    if (this.cfg.keepAwake && this.cfg.publicUrl.startsWith('https')) every('keep-awake', 10 * 60_000, () => fetch(`${this.cfg.publicUrl}/healthz`, { signal: AbortSignal.timeout(20_000) }));
     if (this.cfg.tmsApiKey) every('poll', this.cfg.pollIntervalMs, () => this.poll(), true);
   }
   stop() {

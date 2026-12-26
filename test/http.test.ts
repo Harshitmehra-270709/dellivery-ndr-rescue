@@ -54,3 +54,12 @@ test('a wrong chat link or webhook secret reveals nothing', async () => {
   expect((await app.inject({ method: 'POST', url: '/api/webhooks/tms/guess', payload: {} })).statusCode).toBe(404);
   expect((await app.inject({ method: 'POST', url: '/voice/twilio/guess/forged' })).statusCode).toBe(403);
 });
+
+test('one TMS key keeps one rate limiter, however many chats start', async () => {
+  const cfg = loadConfig({ NODE_ENV: 'test', APP_SECRET: 's'.repeat(32) });
+  const tenants = new Tenants(db, cfg);
+  const id = await tenants.ensure('tms_same_key', 'eval');
+  const first = await tenants.client(id);
+  await tenants.ensure('tms_same_key', 'eval');
+  expect(await tenants.client(id)).toBe(first);
+});

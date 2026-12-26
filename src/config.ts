@@ -10,6 +10,8 @@ export interface Config {
   dataDir?: string;
   tmsBaseUrl: string;
   tmsApiKey?: string;
+  /** Without a key, create a sandbox tenant on first start and keep using it. */
+  tmsSandbox: boolean;
   tmsRpm: number;
   tmsTimeoutMs: number;
   /** How long one customer turn may spend retrying a TMS write before it continues in the background. */
@@ -18,6 +20,8 @@ export interface Config {
   maxNewConversationsPerPoll: number;
   reminderAfterMs: number;
   escalateAfterMs: number;
+  /** Calls our own public address often enough that a free host does not put the service to sleep. */
+  keepAwake: boolean;
   evalHooks: boolean;
   opsPassword?: string;
   appSecret: string;
@@ -30,7 +34,8 @@ export interface Config {
   inrPerUsd: number;
   llmInputUsdPerM: number;
   llmOutputUsdPerM: number;
-  whatsappInrPerConversation: number;
+  /** Estimate of what each message we send would cost on WhatsApp. Web chat itself is free. */
+  whatsappInrPerMessage: number;
   twilio?: { sid: string; token: string; from: string };
 }
 
@@ -41,11 +46,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const port = int(env.PORT, 8080);
   return {
     port,
-    publicUrl: (env.PUBLIC_URL ?? (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${port}`)).replace(/\/$/, ''),
+    publicUrl: (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/$/, ''),
     databaseUrl: env.DATABASE_URL,
     dataDir: env.DATA_DIR,
     tmsBaseUrl: (env.TMS_BASE_URL ?? 'https://d2fx6o52qv8n2b.cloudfront.net').replace(/\/$/, ''),
     tmsApiKey: env.TMS_API_KEY,
+    tmsSandbox: bool(env.TMS_SANDBOX),
     tmsRpm: int(env.TMS_RPM, 28),
     tmsTimeoutMs: int(env.TMS_TIMEOUT_MS, 8_000),
     tmsTurnBudgetMs: int(env.TMS_TURN_BUDGET_MS, 25_000),
@@ -53,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxNewConversationsPerPoll: int(env.MAX_NEW_CONVERSATIONS_PER_POLL, 25),
     reminderAfterMs: int(env.REMINDER_AFTER_MINUTES, 120) * 60_000,
     escalateAfterMs: int(env.ESCALATE_AFTER_MINUTES, 120) * 60_000,
+    keepAwake: bool(env.KEEP_AWAKE),
     evalHooks: bool(env.EVAL_HOOKS),
     opsPassword: env.OPS_PASSWORD,
     appSecret: env.APP_SECRET ?? randomBytes(32).toString('hex'),
@@ -64,7 +71,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     inrPerUsd: int(env.INR_PER_USD, 90),
     llmInputUsdPerM: int(env.LLM_INPUT_USD_PER_M, 0.3),
     llmOutputUsdPerM: int(env.LLM_OUTPUT_USD_PER_M, 2.5),
-    whatsappInrPerConversation: int(env.WHATSAPP_INR_PER_CONVERSATION, 0),
+    whatsappInrPerMessage: int(env.WHATSAPP_INR_PER_MESSAGE, 0.145),
     twilio:
       env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM
         ? { sid: env.TWILIO_ACCOUNT_SID, token: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM }

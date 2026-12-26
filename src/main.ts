@@ -13,6 +13,10 @@ const cfg = loadConfig();
 const db = await openDb({ url: cfg.databaseUrl, dataDir: cfg.dataDir });
 const bus = new Bus();
 const tenants = new Tenants(db, cfg);
+if (!cfg.tmsApiKey && cfg.tmsSandbox) {
+  // The console and test hooks still work if this fails; only live polling waits for the next start.
+  cfg.tmsApiKey = await tenants.sandboxKey().catch((e) => void console.error(JSON.stringify({ msg: 'no TMS key', error: e.message })) as undefined);
+}
 const brands = new Brands(db);
 await brands.load();
 const engine = new Engine({ db, cfg, tenants, brands, bus, model: createGemini(cfg) });
