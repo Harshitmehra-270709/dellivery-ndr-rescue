@@ -21,6 +21,7 @@ export interface AppDeps { cfg: Config; db: Db; engine: Engine; tenants: Tenants
 
 const text = (t: string) => ({ text: t });
 const COOKIE = 'ndr_ops';
+const upSince = new Date().toISOString();
 
 export async function buildApp(d: AppDeps): Promise<FastifyInstance> {
   const { cfg, db, engine, bus } = d;
@@ -51,7 +52,7 @@ export async function buildApp(d: AppDeps): Promise<FastifyInstance> {
 
   app.get('/healthz', async () => {
     await db.one('select 1 as ok');
-    return { ok: true, model: cfg.geminiApiKey ? modelHealth.status : 'no key', eval_hooks: cfg.evalHooks, live: !!cfg.tmsApiKey };
+    return { ok: true, up_since: upSince, model: cfg.geminiApiKey ? modelHealth.status : 'no key', eval_hooks: cfg.evalHooks, live: !!cfg.tmsApiKey };
   });
 
   // ---------------------------------------------------------------- test hooks
