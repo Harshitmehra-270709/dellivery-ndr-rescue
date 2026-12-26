@@ -4,6 +4,8 @@ When a delivery fails, this app chats with the customer in their language, agree
 
 ![The ops console: chats, a conversation, and the timeline of one shipment](docs/console.png)
 
+**Live site:** https://dellivery-ndr-rescue-ijdp.onrender.com (the console needs the team password)
+
 **Read next:** [discovery note](docs/discovery.md) · [evaluation](docs/evaluation.md)
 
 | | |
@@ -90,7 +92,7 @@ The second call returns after the TMS write is confirmed. If the TMS stays down 
 
 1. In Render, choose **New → Blueprint** and pick this repository.
 2. Enter `OPS_PASSWORD` (your choice) and `GEMINI_API_KEY` (optional) when asked. Everything else is filled in.
-3. When it is live, set the GitHub repository variable `APP_URL` to its address. This starts the keep-awake job.
+3. For your own copy, set the GitHub repository variable `APP_URL` to its address, so the keep-awake job pings the right site.
 
 Limits of the free plan: the service sleeps after 15 minutes without visitors and takes about a minute to wake, which the keep-awake pings are there to prevent. The free database [expires after 30 days](https://render.com/docs/free). Run one instance only, because the rate limit and the locks live in memory. All settings are in [`.env.example`](.env.example).
 
