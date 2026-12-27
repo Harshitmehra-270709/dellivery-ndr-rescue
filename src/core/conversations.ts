@@ -47,7 +47,7 @@ export class Engine {
 
   constructor(readonly d: EngineDeps) {
     this.now = d.now ?? (() => new Date());
-    this.gate = new WriteGate(d.db, d.tenants, d.bus, d.cfg.tmsTurnBudgetMs);
+    this.gate = new WriteGate(d.db, d.tenants, d.bus, () => d.cfg.tmsTurnBudgetMs);
   }
 
   // ---------------------------------------------------------------- shipments

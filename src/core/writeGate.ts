@@ -42,7 +42,7 @@ export class WriteGate {
     private readonly db: Db,
     private readonly tenants: Tenants,
     private readonly bus: Bus,
-    private readonly turnBudgetMs: number,
+    private readonly turnBudgetMs: () => number,
   ) {}
 
   async write(r: WriteRequest): Promise<WriteResult> {
@@ -55,7 +55,7 @@ export class WriteGate {
     // An unfinished write with the same content keeps its key. A new decision gets a new one, because the
     // TMS answers a reused key with the first result: Monday, Tuesday, then Monday would stay on Tuesday.
     const open = await this.db.one("select * from write_intents where shipment_id = $1 and status = 'pending' and action = $2 order by decision_no desc limit 1", [r.shipmentId, r.action]);
-    if (open && JSON.stringify(sorted(open.payload)) === JSON.stringify(sorted(r.payload))) return this.send(open, ship, this.turnBudgetMs);
+    if (open && JSON.stringify(sorted(open.payload)) === JSON.stringify(sorted(r.payload))) return this.send(open, ship, this.turnBudgetMs());
     if (open) await this.db.query("update write_intents set status = 'rejected', last_error = 'superseded by a newer decision', updated_at = now() where key = $1", [open.key]);
 
     const n = (await this.db.one('select coalesce(max(decision_no), 0)::int + 1 as n from write_intents where shipment_id = $1', [r.shipmentId]))!.n;
@@ -68,7 +68,7 @@ export class WriteGate {
     ))!;
     await addEvent(this.db, r.shipmentId, r.conversationId, 'write_decided', { action: r.action, payload: r.payload, actor: r.actor, key });
     if (r.action === 'opt-out') await this.db.query('update shipments set opted_out = true, updated_at = now() where id = $1', [r.shipmentId]);
-    return this.send(intent, ship, this.turnBudgetMs);
+    return this.send(intent, ship, this.turnBudgetMs());
   }
 
   /** Unfinished writes, oldest first. Called on start-up and on a timer. */

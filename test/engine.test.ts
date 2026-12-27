@@ -54,6 +54,16 @@ describe('write-back', () => {
     expect(await types(c.id)).toEqual(expect.arrayContaining(['write_mismatch', 'write_not_applied', 'handed_to_ops']));
   });
 
+  it('uses the whole time budget before it gives up on a turn', async () => {
+    const c = await start();
+    await c.say('tomorrow morning');
+    rig.engine.d.cfg.tmsTurnBudgetMs = 20_000;
+    rig.tms.script = Array(5).fill('500_before'); // about 6 to 12 seconds of retries, longer than the 3 second default here
+    const [r] = await c.say('yes');
+    expect(r).toContain('Delivery booked');
+    expect(rig.tms.events(c.awb, 'REATTEMPT_SCHEDULED')).toHaveLength(1);
+  }, 30_000);
+
   it('finishes in the background after an outage, with the same key', async () => {
     const c = await start();
     await c.say('tomorrow morning');
