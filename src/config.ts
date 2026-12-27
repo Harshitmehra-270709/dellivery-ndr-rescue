@@ -36,6 +36,11 @@ export interface Config {
   llmOutputUsdPerM: number;
   /** Estimate of what each message we send would cost on WhatsApp. Web chat itself is free. */
   whatsappInrPerMessage: number;
+  /** Model calls allowed in any 24 hours, and in one conversation. Past either, the rules answer alone. */
+  llmDailyLimit: number;
+  llmPerConversation: number;
+  /** The header our proxy always overwrites with the caller's address. */
+  clientIpHeader?: string;
   twilio?: { sid: string; token: string; from: string };
 }
 
@@ -72,6 +77,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     inrPerUsd: int(env.INR_PER_USD, 90),
     llmInputUsdPerM: int(env.LLM_INPUT_USD_PER_M, 0.3),
     llmOutputUsdPerM: int(env.LLM_OUTPUT_USD_PER_M, 2.5),
+    llmDailyLimit: int(env.LLM_DAILY_LIMIT, 3_000),
+    llmPerConversation: int(env.LLM_PER_CONVERSATION, 25),
+    // Render sits behind Cloudflare, which sets this itself and drops any copy the caller sends.
+    clientIpHeader: (env.CLIENT_IP_HEADER ?? (env.RENDER ? 'cf-connecting-ip' : undefined))?.toLowerCase(),
     whatsappInrPerMessage: int(env.WHATSAPP_INR_PER_MESSAGE, 0.145),
     twilio:
       env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM

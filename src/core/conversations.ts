@@ -153,7 +153,7 @@ export class Engine {
       const u = await understand(
         text,
         { state, reason: ship.reason_code, known: this.personal(ship) },
-        { model: this.d.model, onUsage: (x) => this.logUsage(conversationId, x) },
+        { model: (await this.modelAllowed(conversationId)) ? this.d.model : undefined, onUsage: (x) => this.logUsage(conversationId, x) },
       );
       // With a person in charge the agent stays quiet. STOP still works.
       if (conv.handler === 'human' && !u.intents.has('stop')) {
@@ -340,6 +340,13 @@ export class Engine {
   private say(id: string, role: 'customer' | 'agent' | 'human', text: string) {
     return this.d.db.query('insert into messages (conversation_id, role, text) values ($1, $2, $3)', [id, role, text]);
   }
+  /** Caps what a flood of messages can spend. */
+  private async modelAllowed(id: string) {
+    if (!this.d.model) return false;
+    const n = (await this.d.db.one("select count(*)::int as today, count(*) filter (where conversation_id = $1)::int as here from llm_calls where at > now() - interval '24 hours'", [id]))!;
+    return n.today < this.d.cfg.llmDailyLimit && n.here < this.d.cfg.llmPerConversation;
+  }
+
   private async logUsage(id: string, u: { model: string; maskedInput: string; output?: string; inputTokens: number; outputTokens: number; ms: number; ok: boolean }) {
     const { cfg } = this.d;
     const cost = ((u.inputTokens * cfg.llmInputUsdPerM + u.outputTokens * cfg.llmOutputUsdPerM) / 1e6) * cfg.inrPerUsd;

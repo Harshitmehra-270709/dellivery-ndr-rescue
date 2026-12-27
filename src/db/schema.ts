@@ -99,6 +99,11 @@ create table if not exists llm_calls (
   at timestamptz not null default now()
 );
 create index if not exists llm_conversation on llm_calls (conversation_id);
+create index if not exists llm_at on llm_calls (at);
+create table if not exists revoked_sessions (
+  id text primary key,
+  expires_at timestamptz not null
+);
 create table if not exists opt_outs (
   tenant_id text not null,
   phone_hash text not null,
