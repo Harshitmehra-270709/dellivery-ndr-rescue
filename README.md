@@ -86,6 +86,22 @@ The second call returns after the TMS write is confirmed. If the TMS stays down 
 - Requests for refunds, discounts or free delivery are declined.
 - **Use a paid Gemini key for real customers.** [Google's terms](https://ai.google.dev/gemini-api/terms) let it use content sent on the free tier to improve its products.
 
+## Production protections
+
+| Protection | How it works |
+| --- | --- |
+| Sign-in | A signed JWT (HS256) in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie. It lasts 1 hour, renews while in use, and ends after 12 hours. Signing out blocks that session, even for a copied token. |
+| Password guessing | 10 tries a minute per address. Every fifth wrong password locks that address, for a minute longer each time. |
+| Rate limits | Per address each minute: 600 requests by default, 60 chat messages, 20 new test shipments. Each chat link takes 20 messages a minute from everyone together. |
+| Test hooks | 600 requests a minute per address and route, far above the TMS's own limit of 30 a minute per key. |
+| Gemini spending | At most 3,000 calls in 24 hours and 25 in one chat. After that, the rules answer alone. |
+| Browser | A strict content security policy, HSTS, no framing, and no referrer, because chat links are private. |
+| Cross-site requests | Changes in the console are refused if they come from another website. |
+| Requests | Every input is checked with a schema. Bodies stop at 64 KB, slow requests at 30 seconds, live-update connections at 30 per address. |
+| Dependencies | GitHub checks for known serious vulnerabilities on every push, and Dependabot proposes updates weekly. |
+
+These are tested in [`test/security.test.ts`](test/security.test.ts). Limits are kept in memory, which is right for one instance. Running several needs a shared store such as Redis.
+
 ## Deploy
 
 [`render.yaml`](render.yaml) sets up a free Render web service and a free Postgres database.
@@ -111,6 +127,6 @@ Limits of the free plan: the service sleeps after 15 minutes without visitors an
 | `src/agent` | Reading messages, deciding, templates, masking |
 | `src/tms` | TMS client, rate limiter, and a local TMS that fails on purpose |
 | `src/core` | Conversations, write gate, jobs, metrics, brand rules |
-| `src/http` | API, test hooks, sign-in |
+| `src/http` | API, test hooks, sign-in, rate limits, security headers |
 | `web` | Console, customer chat, call page |
 | `eval` | Test conversations and the scoring harness |
