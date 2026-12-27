@@ -18,6 +18,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     throw new ApiError(0, 'No connection. Check your internet and try again.');
   }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !path.endsWith('/login')) dispatchEvent(new Event('signed-out'));
   if (!res.ok) throw new ApiError(res.status, data?.error?.message ?? 'Something went wrong. Try again.');
   return data as T;
 }

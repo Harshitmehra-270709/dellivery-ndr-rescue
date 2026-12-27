@@ -25,8 +25,10 @@ export function Ops() {
     document.title = 'NDR Rescue console';
     void loadMe();
     const back = () => setPath(readPath());
+    const out = () => setMe(null); // the session ran out: ask to sign in again, on the same page
     addEventListener('popstate', back);
-    return () => removeEventListener('popstate', back);
+    addEventListener('signed-out', out);
+    return () => { removeEventListener('popstate', back); removeEventListener('signed-out', out); };
   }, [loadMe]);
   // Many chats can change at once; refresh the screen at most twice a second.
   const live = useStream(me ? '/api/ops/stream' : null, (id) => {
