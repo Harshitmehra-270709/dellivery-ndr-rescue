@@ -6,7 +6,7 @@ When a delivery fails, this app chats with the customer in their language, agree
 
 **Live site:** https://dellivery-ndr-rescue-ijdp.onrender.com (the console needs the team password)
 
-**Read next:** [discovery note](docs/discovery.md) · [evaluation](docs/evaluation.md)
+**Read next:** [architecture](ARCHITECTURE.md) · [discovery note](docs/discovery.md) · [evaluation](docs/evaluation.md)
 
 | | |
 | --- | --- |
