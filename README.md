@@ -130,3 +130,21 @@ Limits of the free plan: the service sleeps after 15 minutes without visitors an
 | `src/http` | API, test hooks, sign-in, rate limits, security headers |
 | `web` | Console, customer chat, call page |
 | `eval` | Test conversations and the scoring harness |
+
+## The problems we solve, and why customers get a better deal
+
+**The problems**
+
+- **Late contact:** the desk reaches only about 35% of customers, usually after the parcel is already marked for return.
+- **Costly returns:** 31% of pilot shipments go back, and each return costs the brand ₹150 to ₹200 in freight.
+- **Wrong or double bookings:** a lost TMS reply can book a delivery twice, and "tomorrow" can fall on a Sunday, when nothing is delivered.
+- **Too much manual work:** 40 agents call from a spreadsheet, even when all the customer needs is a new time.
+
+**What makes us different** from a manual calling desk or a typical chatbot
+
+- **Your language:** customers reply in English, Hinglish, Hindi or Tamil, with no app to install and no menu to work through.
+- **No surprises:** nothing is booked until the customer says yes to an exact date and time slot.
+- **"Done" means done:** we confirm a change only after the TMS has saved it, and never book the same decision twice.
+- **No false promises:** replies come from approved templates, so the AI cannot invent a refund, discount or slot.
+- **A person when it matters:** the desk can take over any chat with the full history, so customers never repeat themselves.
+- **Respect for privacy:** STOP works at once, and phone numbers, names and addresses are masked before the AI sees a message.
