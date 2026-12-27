@@ -6,9 +6,13 @@ export class LimiterTimeout extends Error {
   }
 }
 
+/** Priorities from here up are background work: polling and starting live chats. */
+export const BACKGROUND = 8;
+
 /**
  * Sliding-window limiter with priorities. Lower number goes first, so a customer
- * waiting for a booking always overtakes background polling.
+ * waiting for a booking always overtakes background polling. Background work also leaves a third of
+ * every minute unused, so a customer never waits for a poll to give back its share.
  */
 export class RateLimiter {
   private sent: number[] = [];
@@ -21,6 +25,10 @@ export class RateLimiter {
     private readonly max: number,
     private readonly windowMs = 60_000,
   ) {}
+
+  private room(w: Waiter) {
+    return w.priority >= BACKGROUND ? Math.max(1, Math.ceil((this.max * 2) / 3)) : this.max;
+  }
 
   acquire(priority = 5, deadline = Infinity): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -45,12 +53,13 @@ export class RateLimiter {
       w.reject(new LimiterTimeout());
       return false;
     });
-    while (this.queue.length && now >= this.pausedUntil && this.sent.length < this.max) {
+    while (this.queue.length && now >= this.pausedUntil && this.sent.length < this.room(this.queue[0]!)) {
       this.sent.push(now);
       this.queue.shift()!.resolve();
     }
     if (!this.queue.length) return;
-    const windowFree = this.sent.length >= this.max ? this.sent[0]! + this.windowMs : 0;
+    const over = this.sent.length - this.room(this.queue[0]!);
+    const windowFree = over >= 0 ? this.sent[over]! + this.windowMs : 0;
     const nextDeadline = Math.min(...this.queue.map((w) => w.deadline));
     const at = Math.min(Math.max(this.pausedUntil, windowFree, now + 5), nextDeadline);
     this.timer = setTimeout(() => this.pump(), Math.max(5, at - now));
